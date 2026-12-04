@@ -1,23 +1,51 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <title>Rin Bot</title>
-    <meta name="description" content="Meet Rin, the Discord music bot for shared listening, with mood picks, lyrics, a live player card, and hands-on controls." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rin — Discord Music Bot</title>
+    <meta
+      name="description"
+      content="Meet Rin, the Discord music bot for shared listening — multi-source search across 8 platforms, 13 real-time audio filters, synced lyrics, Last.fm artist radio, mood stations, favorites, and server tools."
+    />
     <meta name="robots" content="index, follow" />
-    <meta property="og:title" content="Rin Bot" />
-    <meta property="og:description" content="Meet Rin, the Discord music bot for shared listening, with mood picks, lyrics, a live player card, and hands-on controls." />
+    <meta name="theme-color" content="#070616" />
+    <meta property="og:title" content="Rin — Discord Music Bot" />
+    <meta
+      property="og:description"
+      content="Bring high-quality shared listening to your Discord voice channels with Rin. 69 public commands, 13 sound filters, artist radio, mood stations, and interactive player cards."
+    />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/rin-avatar.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Rin Bot" />
-    <meta name="twitter:description" content="Meet Rin, the Discord music bot for shared listening, with mood picks, lyrics, a live player card, and hands-on controls." />
+    <meta name="twitter:title" content="Rin — Discord Music Bot" />
+    <meta
+      name="twitter:description"
+      content="Bring high-quality shared listening to your Discord voice channels with Rin."
+    />
+    <meta name="twitter:image" content="/rin-avatar.jpg" />
     <link rel="icon" type="image/jpeg" href="/rin-avatar.jpg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="/assets/index-Dm1LaA4m.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BOvneVN8.css">
+    <link rel="apple-touch-icon" href="/rin-avatar.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700;1,800&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('rin-theme');
+          var mode = saved === 'light' || saved === 'dark'
+            ? saved
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+          document.documentElement.classList.remove('light', 'dark');
+          document.documentElement.classList.add(mode);
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-D5ZfUUri.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-B2s4O42w.css">
   </head>
   <body>
     <div id="root"></div>

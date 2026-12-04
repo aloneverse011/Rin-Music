@@ -1,3 +1,12 @@
 <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+  <defs>
+    <linearGradient id="rinGrad" x1="16" y1="12" x2="168" y2="168" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8" />
+      <stop offset="0.52" stop-color="#8B5CF6" />
+      <stop offset="1" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="44" fill="#0B091D" />
+  <rect x="6" y="6" width="168" height="168" rx="38" stroke="url(#rinGrad)" stroke-width="6" />
+  <path d="M112 52V114C112 125.046 103.046 134 92 134C80.9543 134 72 125.046 72 114C72 102.954 80.9543 94 92 94C96.762 94 101.135 95.6644 104.571 98.4426V65.5L74 74V118" stroke="url(#rinGrad)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
