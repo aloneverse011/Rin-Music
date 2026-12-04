@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AmbientCanvas, ThemeMode } from './components/AmbientCanvas';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
@@ -18,13 +18,13 @@ import { AppRoute, useAppRouter } from './router';
 const THEME_STORAGE_KEY = 'rin-theme';
 
 const INITIAL_TEAM_MEMBERS: TeamMember[] = [
-  { role: 'Owner', id: '1432748732339720306', username: null, globalName: null, avatar: null, banner: null, status: 'failed', live: false },
-  { role: 'Owner', id: '1419921126234259517', username: null, globalName: null, avatar: null, banner: null, status: 'failed', live: false },
-  { role: 'Developer', id: '1430876821645295738', username: null, globalName: null, avatar: null, banner: null, status: 'failed', live: false },
-  { role: 'Developer', id: '1541178412926902326', username: null, globalName: null, avatar: null, banner: null, status: 'failed', live: false },
-  { role: 'Developer', id: '1555011996909305868', username: null, globalName: null, avatar: null, banner: null, status: 'failed', live: false },
-  { role: 'Support Team', id: '1465666051886026803', username: null, globalName: null, avatar: null, banner: null, status: 'failed', live: false },
-  { role: 'Support Team', id: '1390378063425962156', username: null, globalName: null, avatar: null, banner: null, status: 'failed', live: false },
+  { role: 'Owner', id: '1432748732339720306', username: null, globalName: null, avatar: null, banner: null, status: 'failed', synced: false, live: false },
+  { role: 'Owner', id: '1419921126234259517', username: null, globalName: null, avatar: null, banner: null, status: 'failed', synced: false, live: false },
+  { role: 'Developer', id: '1430876821645295738', username: null, globalName: null, avatar: null, banner: null, status: 'failed', synced: false, live: false },
+  { role: 'Developer', id: '1541178412926902326', username: null, globalName: null, avatar: null, banner: null, status: 'failed', synced: false, live: false },
+  { role: 'Developer', id: '1555011996909305868', username: null, globalName: null, avatar: null, banner: null, status: 'failed', synced: false, live: false },
+  { role: 'Support Team', id: '1465666051886026803', username: null, globalName: null, avatar: null, banner: null, status: 'failed', synced: false, live: false },
+  { role: 'Support Team', id: '1390378063425962156', username: null, globalName: null, avatar: null, banner: null, status: 'failed', synced: false, live: false },
 ];
 
 const INITIAL_BOT_PROFILE: BotProfile = {
@@ -35,7 +35,9 @@ const INITIAL_BOT_PROFILE: BotProfile = {
   avatar: FALLBACK_BOT_AVATAR,
   fallbackAvatar: FALLBACK_BOT_AVATAR,
   banner: null,
+  accentColor: null,
   status: 'failed',
+  synced: false,
   live: false,
 };
 
@@ -68,8 +70,12 @@ function App() {
 
   const [botProfile, setBotProfile] = useState<BotProfile>(INITIAL_BOT_PROFILE);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>(INITIAL_TEAM_MEMBERS);
-  const [teamLoading, setTeamLoading] = useState(false);
+  const [teamLoading, setTeamLoading] = useState(true);
   const [teamSyncedAt, setTeamSyncedAt] = useState<string | null>(null);
+  const [teamSyncMessage, setTeamSyncMessage] = useState<string | null>(null);
+
+  const botInFlightRef = useRef<Promise<void> | null>(null);
+  const teamInFlightRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -91,49 +97,118 @@ function App() {
   }, [route]);
 
   const fetchBotProfile = useCallback(async (forceRefresh = false) => {
-    try {
-      const res = await fetch(`/api/bot-profile${forceRefresh ? '?refresh=1' : ''}`, {
-        cache: 'no-store',
-      });
-      if (res.ok) {
+    if (botInFlightRef.current) {
+      return botInFlightRef.current;
+    }
+
+    const requestPromise = (async () => {
+      try {
+        const res = await fetch(
+          `/api/bot-profile${forceRefresh ? '?refresh=1' : ''}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) return;
         const data = (await res.json()) as BotProfile;
-        if (data) {
-          setBotProfile({
+        if (!data || typeof data !== 'object') return;
+
+        const isFetched = data.status === 'fetched' && Boolean(data.synced ?? data.live ?? true);
+        setBotProfile((prev) => {
+          const prevFetched = prev.status === 'fetched' && Boolean(prev.synced ?? prev.live);
+          if (!isFetched && prevFetched) {
+            return prev;
+          }
+          return {
             ...data,
             name: BOT_NAME,
             avatar: data.avatar || FALLBACK_BOT_AVATAR,
-          });
-          if (data.live && data.avatar) {
-            const favicon = document.querySelector('link[rel="icon"]');
-            if (favicon) {
-              favicon.setAttribute('href', data.avatar);
-            }
+            synced: isFetched,
+            live: isFetched,
+          };
+        });
+
+        if (isFetched && data.avatar) {
+          const favicon = document.querySelector('link[rel="icon"]');
+          if (favicon) {
+            favicon.setAttribute('href', data.avatar);
           }
         }
+      } catch {
+        // Keep current/fallback bot profile on network error
+      } finally {
+        botInFlightRef.current = null;
       }
-    } catch {
-      // Keep fallback avatar
-    }
+    })();
+
+    botInFlightRef.current = requestPromise;
+    return requestPromise;
   }, []);
 
   const fetchTeam = useCallback(async (forceRefresh = false) => {
-    setTeamLoading(true);
-    try {
-      const res = await fetch(`/api/team${forceRefresh ? '?refresh=1' : ''}`, {
-        cache: 'no-store',
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.members) && data.members.length > 0) {
-          setTeamMembers(data.members);
-        }
-        setTeamSyncedAt(data.fetchedAt || new Date().toISOString());
-      }
-    } catch {
-      setTeamSyncedAt(new Date().toISOString());
-    } finally {
-      setTeamLoading(false);
+    if (teamInFlightRef.current) {
+      return teamInFlightRef.current;
     }
+
+    const requestPromise = (async () => {
+      setTeamLoading(true);
+      if (forceRefresh) {
+        setTeamSyncMessage('Refreshing Discord profiles...');
+      }
+
+      try {
+        const res = await fetch(`/api/team${forceRefresh ? '?refresh=1' : ''}`, {
+          cache: 'no-store',
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !Array.isArray(data.members) || data.members.length === 0) {
+          setTeamSyncMessage('Profile sync failed. Keeping available card data.');
+          return;
+        }
+
+        const incomingMembers = data.members as TeamMember[];
+        setTeamMembers((prevMembers) => {
+          const prevMap = new Map(prevMembers.map((member) => [member.id, member]));
+          return incomingMembers.map((incoming) => {
+            const incomingSynced =
+              incoming.status === 'fetched' && Boolean(incoming.synced ?? incoming.live ?? true);
+            const normalizedIncoming: TeamMember = {
+              ...incoming,
+              synced: incomingSynced,
+              live: incomingSynced,
+            };
+            const prevMember = prevMap.get(incoming.id);
+            const prevSynced =
+              Boolean(prevMember) &&
+              prevMember!.status === 'fetched' &&
+              Boolean(prevMember!.synced ?? prevMember!.live);
+            if (!incomingSynced && prevSynced) {
+              return prevMember!;
+            }
+            return normalizedIncoming;
+          });
+        });
+
+        const synced = incomingMembers.filter(
+          (m) => m.status === 'fetched' && Boolean(m.synced ?? m.live ?? true)
+        ).length;
+        setTeamSyncedAt(data.fetchedAt || new Date().toISOString());
+
+        if (synced === incomingMembers.length) {
+          setTeamSyncMessage(forceRefresh ? `${synced}/${incomingMembers.length} profiles refreshed.` : null);
+        } else if (synced > 0) {
+          setTeamSyncMessage(`${synced}/${incomingMembers.length} profiles synced; some lookups returned fallback cards.`);
+        } else {
+          setTeamSyncMessage('Discord profile provider did not return user data (0/7 synced).');
+        }
+      } catch {
+        setTeamSyncMessage('Unable to reach /api/team endpoint.');
+      } finally {
+        setTeamLoading(false);
+        teamInFlightRef.current = null;
+      }
+    })();
+
+    teamInFlightRef.current = requestPromise;
+    return requestPromise;
   }, []);
 
   useEffect(() => {
@@ -181,7 +256,11 @@ function App() {
             teamMembers={teamMembers}
             teamLoading={teamLoading}
             teamSyncedAt={teamSyncedAt}
-            onRefreshTeam={() => void fetchTeam(true)}
+            teamSyncMessage={teamSyncMessage}
+            onRefreshTeam={() => {
+              void fetchBotProfile(true);
+              void fetchTeam(true);
+            }}
           />
         )}
         {route === 'support' && (

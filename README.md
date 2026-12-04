@@ -11,7 +11,15 @@ Modern React + Vite + Tailwind CSS v4 website with a lightweight Node.js backend
   - `GET /api/bot-profile` — Current Discord avatar, banner, and profile metadata for Rin with `/rin-avatar.jpg` fallback.
 - **Dark & Light Themes**: Persisted to `localStorage` with automatic first-visit system theme detection.
 
-## Quick Start (VPS / Production)
+## Quick Start (Vercel Deployment)
+
+This repository includes Vercel Serverless Functions (`api/team.js`, `api/bot-profile.js`) and `vercel.json` routing:
+
+- Push to `main` on GitHub or deploy directly via Vercel with Framework Preset `Vite`, Build Command `npm run build`, and Output Directory `dist`.
+- Public Discord lookups use `https://japi.rest/discord/v1/user/:id` (with `https://discordlookup.mesalytic.moe/v1/user/:id` fallback) — no Discord bot token or API key is required.
+- Successful responses are cached at the Vercel Edge CDN for 5 minutes (`s-maxage=300, stale-while-revalidate=60`); failed lookups use `no-store`, and manual `?refresh=1` requests bypass cache (`Cache-Control: no-store`).
+
+## Quick Start (Node.js / VPS Production)
 
 Requires **Node.js 22.12 or newer**:
 
@@ -41,7 +49,11 @@ npm run dev
 
 ## Project Structure
 
-- `server.mjs` — Node.js HTTP server with `/api/team`, `/api/bot-profile`, caching, SPA fallback, and static `dist/` serving
+- `api/team.js` — Vercel Serverless Function serving `/api/team` and `/api/team?refresh=1`
+- `api/bot-profile.js` — Vercel Serverless Function serving `/api/bot-profile` and `/api/bot-profile?refresh=1`
+- `lib/discordProfiles.js` — Shared Discord profile lookup, concurrency pool, caching, and CDN URL builder
+- `vercel.json` — Vercel build, SPA route rewrite, and `/api/*` routing configuration
+- `server.mjs` — Node.js HTTP server reusing `lib/discordProfiles.js` with `/api/team`, `/api/bot-profile`, SPA fallback, and static `dist/` serving
 - `src/` — React 19 + TypeScript application (`components/`, `pages/`, `data/`, `router.ts`)
 - `public/rin-avatar.jpg` — Local fallback avatar & Open Graph branding asset
 - `dist/` — Production build output

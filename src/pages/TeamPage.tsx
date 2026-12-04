@@ -1,4 +1,4 @@
-import { ComponentType, useState } from 'react';
+import { ComponentType, useEffect, useState } from 'react';
 import { Check, Copy, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import { RoseGraphic, ThemeMode } from '../components/AmbientCanvas';
 import {
@@ -13,6 +13,7 @@ interface TeamPageProps {
   teamMembers: TeamMember[];
   teamLoading: boolean;
   teamSyncedAt: string | null;
+  teamSyncMessage: string | null;
   onRefreshTeam: () => void;
 }
 
@@ -98,7 +99,16 @@ function TeamMemberCard({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [bannerFailed, setBannerFailed] = useState(false);
 
-  const isSynced = member.live && member.status === 'fetched';
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [member.avatar, member.fetchedAt]);
+
+  useEffect(() => {
+    setBannerFailed(false);
+  }, [member.banner, member.fetchedAt]);
+
+  const isSynced =
+    member.status === 'fetched' && Boolean(member.synced ?? member.live ?? true);
   const showAvatar = isSynced && Boolean(member.avatar) && !avatarFailed;
   const showBanner = isSynced && Boolean(member.banner) && !bannerFailed;
   const displayName =
@@ -206,9 +216,18 @@ function TeamMemberCard({
             </div>
 
             <p className={`mt-1 text-xs font-semibold ${isLight ? style.roleTextLight : style.roleTextDark}`}>
-              {isSynced && member.username
-                ? `@${member.username}`
-                : 'Profile lookup unavailable — showing fallback card'}
+              {isSynced && member.username ? (
+                <a
+                  href={member.profileUrl || `https://discord.com/users/${member.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:underline"
+                >
+                  @{member.username}
+                </a>
+              ) : (
+                'Profile lookup unavailable — showing fallback card'
+              )}
             </p>
           </div>
         </div>
@@ -266,6 +285,7 @@ export function TeamPage({
   teamMembers,
   teamLoading,
   teamSyncedAt,
+  teamSyncMessage,
   onRefreshTeam,
 }: TeamPageProps) {
   const isLight = theme === 'light';
@@ -283,7 +303,9 @@ export function TeamPage({
     }
   };
 
-  const syncedCount = teamMembers.filter((m) => m.live && m.status === 'fetched').length;
+  const syncedCount = teamMembers.filter(
+    (m) => m.status === 'fetched' && Boolean(m.synced ?? m.live ?? true)
+  ).length;
 
   return (
     <section
@@ -324,6 +346,14 @@ export function TeamPage({
                 </span>
               )}
             </p>
+            {teamSyncMessage && (
+              <p
+                data-testid="text-team-sync-message"
+                className={`mt-1 text-[11px] font-medium ${isLight ? 'text-[#4b4770]' : 'text-purple-100/75'}`}
+              >
+                {teamSyncMessage}
+              </p>
+            )}
           </div>
           <button
             type="button"

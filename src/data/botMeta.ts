@@ -14,9 +14,13 @@ export interface TeamMember {
   avatar: string | null;
   banner: string | null;
   accentColor?: string | null;
+  profileUrl?: string;
   status: 'fetched' | 'failed';
+  synced?: boolean;
   live: boolean;
   provider?: string | null;
+  fetchedAt?: string;
+  error?: string;
 }
 
 export interface BotProfile {
@@ -27,10 +31,14 @@ export interface BotProfile {
   avatar: string;
   fallbackAvatar: string;
   banner: string | null;
+  accentColor?: string | null;
   status: 'fetched' | 'failed';
+  synced?: boolean;
   live: boolean;
   provider?: string | null;
   fetchedAt?: string;
+  cached?: boolean;
+  error?: string;
 }
 
 export interface MusicSourceInfo {
